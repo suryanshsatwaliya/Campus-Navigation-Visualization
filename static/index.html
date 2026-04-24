@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Campus Navigator</title>
+<style>
+:root {
+  --bg:        #f0f4ff;
+  --panel:     #ffffff;
+  --card:      #f7f9ff;
+  --border:    #dde3f5;
+  --shadow:    rgba(99,120,220,0.10);
+  --shadow-md: rgba(99,120,220,0.18);
+  --indigo:    #4f6ef7;
+  --violet:    #7c3aed;
+  --teal:      #0d9488;
+  --orange:    #ea580c;
+  --red:       #dc2626;
+  --yellow:    #ca8a04;
+  --green:     #16a34a;
+  --text:      #1e2a4a;
+  --text-2:    #4a5578;
+  --muted:     #7b89ae;
+  --dim:       #c3cce8;
+  --grad-brand: linear-gradient(135deg,#4f6ef7 0%,#7c3aed 100%);
+  --grad-btn:   linear-gradient(135deg,#4f6ef7 0%,#6d28d9 100%);
+  --grad-teal:  linear-gradient(135deg,#0d9488 0%,#0ea5e9 100%);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(160deg,#eef2ff 0%,#f0fdf9 50%,#fdf4ff 100%);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 20%,rgba(79,110,247,0.08) 0%,transparent 60%),radial-gradient(ellipse 50% 50% at 80% 80%,rgba(124,58,237,0.07) 0%,transparent 60%),radial-gradient(ellipse 40% 60% at 60% 10%,rgba(13,148,136,0.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+.topbar{position:relative;z-index:10;height:56px;min-height:56px;background:rgba(255,255,255,0.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;box-shadow:0 1px 0 var(--border),0 4px 20px var(--shadow)}
+.topbar-brand{font-weight:800;font-size:17px;background:var(--grad-brand);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.4px;white-space:nowrap}
+.topbar-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+.topbar-sep{width:1px;height:28px;background:var(--border)}
+.algo-tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.algo-tabs::-webkit-scrollbar{display:none}
+.atab{padding:7px 15px;font-size:12px;font-weight:600;border-radius:8px;border:1px solid transparent;cursor:pointer;white-space:nowrap;background:none;color:var(--muted);transition:all .18s;font-family:'DM Sans',sans-serif}
+.atab:hover{color:var(--text);background:var(--card);border-color:var(--border)}
+.atab.active{background:var(--grad-brand);color:#fff;border-color:transparent;box-shadow:0 2px 12px rgba(79,110,247,0.35)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,0.2);flex-shrink:0}
+.workspace{flex:1;display:flex;overflow:hidden;position:relative;z-index:1}
+.controls{width:290px;min-width:290px;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;background:rgba(255,255,255,0.78);backdrop-filter:blur(12px);box-shadow:2px 0 20px var(--shadow)}
+.controls::-webkit-scrollbar{width:3px}
+.controls::-webkit-scrollbar-thumb{background:var(--dim);border-radius:3px}
+.ctrl-section{border-bottom:1px solid var(--border);padding:18px}
+.ctrl-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;font-weight:500}
+.select-wrap{position:relative;margin-bottom:8px}
+.select-wrap select{width:100%;background:var(--card);border:1.5px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:10px 36px 10px 12px;border-radius:8px;outline:none;appearance:none;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.select-wrap select:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(79,110,247,0.12)}
+.select-wrap::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;pointer-events:none}
+.run-btn{width:100%;background:var(--grad-btn);color:#fff;border:none;padding:11px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;border-radius:9px;cursor:pointer;transition:opacity .15s,transform .1s,box-shadow .15s;box-shadow:0 4px 16px rgba(79,110,247,0.35)}
+.run-btn:hover{opacity:.9;box-shadow:0 6px 20px rgba(79,110,247,0.45)}
+.run-btn:active{transform:scale(.98)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.toggle-label{font-size:12px;color:var(--text-2);font-weight:500}
+.toggle{position:relative;width:38px;height:22px}
+.toggle input{display:none}
+.toggle-slider{position:absolute;inset:0;background:var(--dim);border-radius:22px;cursor:pointer;transition:background .2s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,0.15)}
+.toggle input:checked + .toggle-slider{background:var(--orange)}
+.toggle input:checked + .toggle-slider::before{transform:translateX(16px)}
+.result-panel{border-bottom:1px solid var(--border);padding:16px 18px;min-height:130px}
+.result-title{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.result-empty{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim);text-align:center;padding:22px 0}
+.result-stat{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;padding:6px 10px;background:var(--card);border-radius:7px;border:1px solid var(--border)}
+.result-key{font-size:11px;color:var(--muted);font-weight:500}
+.result-val{font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:var(--indigo)}
+.result-val.orange{color:var(--orange)}
+.result-val.red{color:var(--red)}
+.result-val.yellow{color:var(--yellow)}
+.path-display{margin-top:10px;background:linear-gradient(135deg,#eef2ff,#f0fdf9);border:1.5px solid #c7d7fe;border-radius:8px;padding:10px 12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--indigo);line-height:1.8;word-break:break-all}
+.err-msg{font-family:'DM Mono',monospace;font-size:11px;color:var(--red);background:rgba(220,38,38,0.05);border:1.5px solid rgba(220,38,38,0.2);padding:9px 12px;border-radius:8px}
+.load-bar{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:12px;display:none}
+.load-bar.on{display:block}
+.load-fill{height:100%;width:35%;background:var(--grad-btn);border-radius:99px;animation:lb 1s ease-in-out infinite}
+@keyframes lb{0%{transform:translateX(-100%)}100%{transform:translateX(380%)}}
+.legend{padding:16px 18px}
+.legend-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-line{width:22px;height:2px;flex-shrink:0}
+.legend-text{font-size:11px;color:var(--text-2);font-weight:500}
+.canvas-area{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+canvas{flex:1;display:block;cursor:default}
+.matrix-overlay{display:none;position:absolute;inset:0;background:rgba(240,244,255,0.97);backdrop-filter:blur(10px);overflow:auto;z-index:5;padding:28px}
+.matrix-overlay.visible{display:block}
+.matrix-close{position:sticky;top:0;left:0;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;background:rgba(240,244,255,0.97);padding-bottom:14px;border-bottom:1px solid var(--border)}
+.matrix-title{font-weight:800;font-size:18px;color:var(--text)}
+.close-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text-2);padding:7px 16px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;transition:all .15s}
+.close-btn:hover{border-color:var(--indigo);color:var(--indigo)}
+.matrix-table{border-collapse:collapse;font-family:'DM Mono',monospace;font-size:11px}
+.matrix-table th,.matrix-table td{padding:7px 12px;border:1px solid var(--border);text-align:center;min-width:56px}
+.matrix-table th{background:var(--card);color:var(--text-2);font-weight:600}
+.matrix-table td{color:var(--text);background:#fff}
+.matrix-table td.diag{color:var(--dim);background:var(--card)}
+.matrix-table td.inf{color:var(--dim)}
+.matrix-table td.low{color:var(--teal);font-weight:700;background:rgba(13,148,136,0.05)}
+.traversal-panel{display:none;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,0.94);backdrop-filter:blur(12px);border:1.5px solid var(--border);border-radius:12px;padding:12px 18px;z-index:4;max-width:620px;width:90%;box-shadow:0 8px 32px var(--shadow-md)}
+.traversal-panel.visible{display:block}
+.traversal-title{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.traversal-steps{display:flex;flex-wrap:wrap;gap:6px}
+.t-step{font-family:'DM Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;border:1.5px solid var(--border);color:var(--muted);transition:all .3s;background:var(--card)}
+.t-step.lit{color:#fff;background:var(--grad-brand);border-color:transparent;box-shadow:0 2px 10px rgba(79,110,247,0.3)}
+.t-step.done{color:var(--indigo);border-color:rgba(79,110,247,0.25);background:rgba(79,110,247,0.06)}
+.node-tooltip{display:none;position:absolute;background:rgba(255,255,255,0.97);border:1.5px solid var(--border);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--text);pointer-events:none;z-index:20;white-space:nowrap;box-shadow:0 4px 16px var(--shadow-md)}
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div>
+    <div class="topbar-brand">Campus Navigator</div>
+    <div class="topbar-sub">Graph Theory · Route Advisor</div>
+  </div>
+  <div class="topbar-sep"></div>
+  <div class="algo-tabs">
+<button class="atab active" onclick="setAlgo('dijkstra',this)">
+    Dijkstra <br>
+    <small>(Time Complexity = O((V + E) log V))</small>
+</button>
+
+<button class="atab" onclick="setAlgo('bellman',this)">
+    Bellman-Ford <br>
+    <small>(Time Complexity = O(V × E))</small>
+</button>
+
+<button class="atab" onclick="setAlgo('bfs',this)">
+    BFS <br>
+    <small>(Time Complexity = O(V + E))</small>
+</button>
+
+<button class="atab" onclick="setAlgo('dfs',this)">
+    DFS <br>
+    <small>(Time Complexity = O(V + E))</small>
+</button>
+
+<button class="atab" onclick="setAlgo('kruskal',this)">
+    Kruskal MST <br>
+    <small>(Time Complexity = O(E log E))</small>
+</button>
+
+<button class="atab" onclick="setAlgo('prim',this)">
+    Prim MST <br>
+    <small>(Time Complexity = O(E log V))</small>
+</button>
+  </div>
+  <div class="status-dot" id="statusDot"></div>
+</div>
+
+<div class="workspace">
+
+  <!-- Controls -->
+  <div class="controls">
+
+    <div class="ctrl-section" id="srcDstCtrl">
+      <div class="ctrl-label">Source &amp; Destination</div>
+      <div class="select-wrap">
+        <select id="srcSel"></select>
+      </div>
+      <div class="select-wrap">
+        <select id="dstSel"></select>
+      </div>
+    </div>
+
+    <div class="ctrl-section" id="srcOnlyCtrl" style="display:none">
+      <div class="ctrl-label">Start Node</div>
+      <div class="select-wrap">
+        <select id="srcOnlySel"></select>
+      </div>
+    </div>
+
+    <div class="ctrl-section" id="negCtrl" style="display:none">
+      <div class="toggle-row">
+        <span class="toggle-label">Use negative weights</span>
+        <label class="toggle">
+          <input type="checkbox" id="negToggle"/>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:1.7">
+        Negative edges simulate<br>shortcuts / tunnels
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="load-bar" id="loadBar"><div class="load-fill"></div></div>
+      <button class="run-btn" onclick="runAlgo()">▶ Run Algorithm</button>
+    </div>
+
+    <!-- Result -->
+    <div class="result-panel">
+      <div class="result-title">Result</div>
+      <div id="resultBody"><div class="result-empty">— run an algorithm —</div></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="ctrl-label">Legend</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#4f6ef7"></div><span class="legend-text">Normal node</span></div>
+      <div class="legend-row"><div class="legend-dot" style="background:#ea580c"></div><span class="legend-text">Source node</span></div>
+      <div class="legend-row"><div class="legend-dot" style="background:#7c3aed"></div><span class="legend-text">Destination / visited</span></div>
+      <div class="legend-row"><div class="legend-dot" style="background:#ca8a04"></div><span class="legend-text">Path / MST node</span></div>
+      <div class="legend-row"><div class="legend-line" style="background:#4f6ef7"></div><span class="legend-text">Shortest path / MST edge</span></div>
+      <div class="legend-row"><div class="legend-line" style="background:#dde3f5"></div><span class="legend-text">Normal edge</span></div>
+      <div class="legend-row"><div class="legend-line" style="background:#ea580c;border-top:2px dashed #ea580c"></div><span class="legend-text">Negative weight edge</span></div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-area">
+    <canvas id="mapCanvas"></canvas>
+
+    <!-- Floyd matrix overlay -->
+    <div class="matrix-overlay" id="matrixOverlay">
+      <div class="matrix-close">
+        <div class="matrix-title">All-Pairs Shortest Distance Matrix</div>
+        <button class="close-btn" onclick="hideMatrix()">✕ Close</button>
+      </div>
+      <div id="matrixContent"></div>
+    </div>
+
+    <!-- Traversal steps -->
+    <div class="traversal-panel" id="traversalPanel">
+      <div class="traversal-title" id="traversalTitle">Traversal Order</div>
+      <div class="traversal-steps" id="traversalSteps"></div>
+    </div>
+
+    <div class="node-tooltip" id="tooltip"></div>
+  </div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────
+let graphData = null;
+let currentAlgo = 'dijkstra';
+let highlightPath = [];
+let highlightMST = [];
+let highlightVisited = [];
+let srcNode = -1, dstNode = -1;
+let traversalOrder = [];
+let traversalTimer = null;
+let useNegative = false;
+
+// Node positions
+const NODE_POSITIONS_NORM = [
+  [0.50, 0.92],  // 0 Main Gate
+  [0.50, 0.72],  // 1 Admin Block
+  [0.30, 0.55],  // 2 Library
+  [0.50, 0.45],  // 3 CS Lab
+  [0.70, 0.55],  // 4 Canteen
+  [0.20, 0.30],  // 5 Hostel A
+  [0.45, 0.20],  // 6 Hostel B
+  [0.78, 0.30],  // 7 Sports Ground
+  [0.70, 0.72],  // 8 Auditorium
+  [0.18, 0.55],  // 9 Medical
+  [0.55, 0.30],  // 10 Workshop
+  [0.82, 0.80],  // 11 Parking
+];
+
+// ─── Canvas setup ─────────────────────────────────────────────────
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const area = canvas.parentElement;
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+  draw();
+}
+
+function nodePos(i) {
+  const [nx, ny] = NODE_POSITIONS_NORM[i];
+  return { x: nx * canvas.width, y: ny * canvas.height };
+}
+
+// ─── Drawing ──────────────────────────────────────────────────────
+function draw() {
+  if (!graphData) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const edges = (useNegative && currentAlgo === 'bellman')
+    ? graphData.negative_edges : graphData.edges;
+
+  // Draw edges
+  for (const e of edges) {
+    const a = nodePos(e.u), b = nodePos(e.v);
+    const inPath = isEdgeInPath(e.u, e.v);
+    const inMST  = isEdgeInMST(e.u, e.v);
+    const isNeg  = e.w < 0;
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+
+    if (inPath || inMST) {
+      const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      if (inMST) {
+        grad.addColorStop(0, '#ca8a04');
+        grad.addColorStop(1, '#f59e0b');
+      } else {
+        grad.addColorStop(0, '#4f6ef7');
+        grad.addColorStop(1, '#7c3aed');
+      }
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([]);
+    } else if (isNeg) {
+      ctx.strokeStyle = 'rgba(234,88,12,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+    } else {
+      ctx.strokeStyle = 'rgba(99,120,220,0.13)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Weight label
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.sqrt(dx*dx + dy*dy) || 1;
+    const ox = -dy/len * 11, oy = dx/len * 11;
+
+    ctx.font = '10px DM Mono, monospace';
+    ctx.fillStyle = isNeg
+      ? 'rgba(234,88,12,0.85)'
+      : (inPath || inMST ? 'rgba(79,110,247,0.9)' : 'rgba(123,137,174,0.75)');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e.w + 'm', mx + ox, my + oy);
+  }
+
+  // Draw nodes
+  for (let i = 0; i < graphData.nodes.length; i++) {
+    const {x, y} = nodePos(i);
+    const inPath    = highlightPath.includes(i);
+    const isSource  = i === srcNode;
+    const isDest    = i === dstNode;
+    const inVisited = highlightVisited.includes(i);
+    const inMST     = highlightMST.some(e => e.u === i || e.v === i);
+
+    let r = 20;
+    let fillColor = '#e8eeff';
+    let strokeColor = 'rgba(99,120,220,0.25)';
+    let textColor = '#7b89ae';
+    let isHighlighted = false;
+
+    if (isSource)       { fillColor = '#ea580c'; strokeColor = '#ea580c'; r = 24; isHighlighted = true; textColor = '#fff'; }
+    else if (isDest)    { fillColor = '#7c3aed'; strokeColor = '#7c3aed'; r = 24; isHighlighted = true; textColor = '#fff'; }
+    else if (inPath)    { fillColor = '#ca8a04'; strokeColor = '#ca8a04'; r = 22; isHighlighted = true; textColor = '#fff'; }
+    else if (inMST)     { fillColor = '#ca8a04'; strokeColor = '#f59e0b'; r = 22; isHighlighted = true; textColor = '#fff'; }
+    else if (inVisited) { fillColor = 'rgba(79,110,247,0.12)'; strokeColor = '#4f6ef7'; textColor = '#4f6ef7'; }
+
+    // Shadow / glow
+    if (isHighlighted) {
+      ctx.shadowColor = fillColor;
+      ctx.shadowBlur = 18;
+    } else {
+      ctx.shadowColor = 'rgba(99,120,220,0.15)';
+      ctx.shadowBlur = 8;
+    }
+
+    // Node circle
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+
+    if (isHighlighted) {
+      ctx.fillStyle = fillColor;
+    } else {
+      // Subtle white fill with light border for normal nodes
+      ctx.fillStyle = inVisited ? fillColor : '#fff';
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = isHighlighted ? 2.5 : 1.5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Node index
+    ctx.font = `bold ${r > 20 ? 13 : 11}px DM Mono, monospace`;
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i, x, y);
+
+    // Node name
+    const name = graphData.nodes[i];
+    ctx.font = '10px DM Sans, sans-serif';
+    ctx.fillStyle = isSource ? '#ea580c'
+      : isDest ? '#7c3aed'
+      : (inPath || inMST) ? '#ca8a04'
+      : 'rgba(74,85,120,0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const words = name.split(' ');
+    if (words.length > 1) {
+      ctx.fillText(words[0], x, y + r + 5);
+      ctx.fillText(words.slice(1).join(' '), x, y + r + 17);
+    } else {
+      ctx.fillText(name, x, y + r + 5);
+    }
+  }
+}
+
+function isEdgeInPath(u, v) {
+  for (let i = 0; i < highlightPath.length - 1; i++) {
+    if ((highlightPath[i] === u && highlightPath[i+1] === v) ||
+        (highlightPath[i] === v && highlightPath[i+1] === u)) return true;
+  }
+  return false;
+}
+
+function isEdgeInMST(u, v) {
+  return highlightMST.some(e =>
+    (e.u === u && e.v === v) || (e.u === v && e.v === u)
+  );
+}
+
+// ─── Hover tooltip ────────────────────────────────────────────────
+canvas.addEventListener('mousemove', e => {
+  if (!graphData) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const tip = document.getElementById('tooltip');
+  let found = false;
+  for (let i = 0; i < graphData.nodes.length; i++) {
+    const {x, y} = nodePos(i);
+    if (Math.hypot(mx - x, my - y) < 24) {
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX - rect.left + 14) + 'px';
+      tip.style.top  = (e.clientY - rect.top - 12) + 'px';
+      tip.textContent = `[${i}] ${graphData.nodes[i]}`;
+      found = true;
+      break;
+    }
+  }
+  if (!found) tip.style.display = 'none';
+});
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('tooltip').style.display = 'none';
+});
+
+// ─── Algo tab switching ───────────────────────────────────────────
+function setAlgo(name, el) {
+  currentAlgo = name;
+  document.querySelectorAll('.atab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  const srcDst  = ['dijkstra', 'bellman'];
+  const srcOnly = ['bfs', 'dfs'];
+  const withNeg = ['bellman'];
+
+  document.getElementById('srcDstCtrl').style.display  = srcDst.includes(name) ? '' : 'none';
+  document.getElementById('srcOnlyCtrl').style.display = srcOnly.includes(name) ? '' : 'none';
+  document.getElementById('negCtrl').style.display     = withNeg.includes(name) ? '' : 'none';
+
+  highlightPath = []; highlightMST = []; highlightVisited = [];
+  srcNode = -1; dstNode = -1;
+  document.getElementById('resultBody').innerHTML = '<div class="result-empty">— run an algorithm —</div>';
+  hideTraversal();
+  draw();
+}
+
+// ─── Populate selects ─────────────────────────────────────────────
+function populateSelects() {
+  const nodes = graphData.nodes;
+  ['srcSel', 'dstSel', 'srcOnlySel'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    nodes.forEach((n, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = `[${i}] ${n}`;
+      sel.appendChild(opt);
+    });
+  });
+  document.getElementById('dstSel').value = 2;
+}
+
+// ─── Run algorithm ────────────────────────────────────────────────
+async function runAlgo() {
+  setLoading(true);
+  highlightPath = []; highlightMST = []; highlightVisited = [];
+  srcNode = -1; dstNode = -1;
+  hideTraversal(); draw();
+
+  try {
+    let data, body = {};
+    useNegative = document.getElementById('negToggle').checked;
+
+    if (currentAlgo === 'dijkstra') {
+      body.src = parseInt(document.getElementById('srcSel').value);
+      body.dst = parseInt(document.getElementById('dstSel').value);
+      data = await post('/api/dijkstra', body);
+      showPathResult(data);
+
+    } else if (currentAlgo === 'bellman') {
+      body.src = parseInt(document.getElementById('srcSel').value);
+      body.dst = parseInt(document.getElementById('dstSel').value);
+      body.negative = useNegative;
+      data = await post('/api/bellman', body);
+      showBellmanResult(data);
+
+    } else if (currentAlgo === 'floyd') {
+      data = await post('/api/floyd', {});
+      showFloydResult(data);
+
+    } else if (currentAlgo === 'bfs') {
+      body.src = parseInt(document.getElementById('srcOnlySel').value);
+      data = await post('/api/bfs', body);
+      showTraversalResult(data, 'BFS');
+
+    } else if (currentAlgo === 'dfs') {
+      body.src = parseInt(document.getElementById('srcOnlySel').value);
+      data = await post('/api/dfs', body);
+      showTraversalResult(data, 'DFS');
+
+    } else if (currentAlgo === 'kruskal') {
+      data = await post('/api/kruskal', {});
+      showMSTResult(data);
+
+    } else if (currentAlgo === 'prim') {
+      data = await post('/api/prim', {});
+      showMSTResult(data);
+    }
+
+  } catch(e) {
+    document.getElementById('resultBody').innerHTML =
+      `<div class="err-msg">Error: ${e.message}</div>`;
+  }
+  setLoading(false);
+}
+
+// ─── Result renderers ─────────────────────────────────────────────
+function showPathResult(d) {
+  if (d.error) { showErr(d.error); return; }
+  srcNode = d.src; dstNode = d.dst;
+  highlightPath = d.path || [];
+  draw();
+
+  const names = graphData.nodes;
+  const pathStr = highlightPath.map(i => names[i]).join(' → ');
+  const dist = d.dist === -1 ? 'Unreachable' : d.dist + ' m';
+
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-stat">
+      <span class="result-key">Algorithm</span>
+      <span class="result-val">${d.algorithm}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">From</span>
+      <span class="result-val orange">${names[d.src]}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">To</span>
+      <span class="result-val" style="color:var(--violet)">${names[d.dst]}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Distance</span>
+      <span class="result-val yellow">${dist}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Hops</span>
+      <span class="result-val">${highlightPath.length > 0 ? highlightPath.length - 1 : '—'}</span>
+    </div>
+    <div class="path-display">${pathStr || '—'}</div>
+  `;
+}
+
+function showBellmanResult(d) {
+  if (d.error) { showErr(d.error); return; }
+  showPathResult(d);
+  if (d.neg_cycle) {
+    document.getElementById('resultBody').innerHTML +=
+      `<div class="err-msg" style="margin-top:8px">⚠ Negative cycle detected!</div>`;
+  }
+  if (d.used_negative) {
+    document.getElementById('resultBody').innerHTML +=
+      `<div style="margin-top:8px;font-family:'DM Mono',monospace;font-size:10px;color:var(--orange);background:rgba(234,88,12,0.06);padding:6px 10px;border-radius:6px;border:1px solid rgba(234,88,12,0.15)">Using negative-weight edges</div>`;
+  }
+}
+
+function showFloydResult(d) {
+  if (d.error) { showErr(d.error); return; }
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-stat">
+      <span class="result-key">Algorithm</span>
+      <span class="result-val">Floyd-Warshall</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Nodes</span>
+      <span class="result-val">${d.n}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Pairs computed</span>
+      <span class="result-val yellow">${d.n * d.n}</span>
+    </div>
+    <button class="run-btn" style="margin-top:12px;background:var(--grad-teal)" onclick="showMatrix(window._floydData)">
+      View Distance Matrix
+    </button>
+  `;
+  window._floydData = d;
+  draw();
+}
+
+function showMSTResult(d) {
+  if (d.error) { showErr(d.error); return; }
+  highlightMST = d.edges || [];
+  srcNode = -1; dstNode = -1;
+  draw();
+
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-stat">
+      <span class="result-key">Algorithm</span>
+      <span class="result-val">${d.algorithm}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">MST Weight</span>
+      <span class="result-val yellow">${d.total_weight} m</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Edges in MST</span>
+      <span class="result-val">${d.edges.length}</span>
+    </div>
+    <div class="path-display">${d.edges.map(e =>
+      `${graphData.nodes[e.u]} ↔ ${graphData.nodes[e.v]} (${e.w}m)`
+    ).join('\n')}</div>
+  `;
+}
+
+function showTraversalResult(d, algoName) {
+  if (d.error) { showErr(d.error); return; }
+  highlightVisited = [];
+  srcNode = d.src; dstNode = -1;
+  draw();
+
+  traversalOrder = d.order || [];
+  animateTraversal(algoName, d);
+
+  const names = graphData.nodes;
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-stat">
+      <span class="result-key">Algorithm</span>
+      <span class="result-val">${algoName}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Start</span>
+      <span class="result-val orange">${names[d.src]}</span>
+    </div>
+    <div class="result-stat">
+      <span class="result-key">Nodes visited</span>
+      <span class="result-val">${traversalOrder.length}</span>
+    </div>
+    <div class="path-display">${traversalOrder.map(i => names[i]).join(' → ')}</div>
+  `;
+}
+
+function showErr(msg) {
+  document.getElementById('resultBody').innerHTML = `<div class="err-msg">${msg}</div>`;
+}
+
+// ─── Traversal animation ──────────────────────────────────────────
+function animateTraversal(title, d) {
+  const panel = document.getElementById('traversalPanel');
+  const stepsEl = document.getElementById('traversalSteps');
+  document.getElementById('traversalTitle').textContent = `${title} Traversal Order`;
+  panel.classList.add('visible');
+
+  stepsEl.innerHTML = traversalOrder.map((i, idx) =>
+    `<span class="t-step" id="ts${idx}">${graphData.nodes[i].split(' ')[0]}</span>`
+  ).join('');
+
+  if (traversalTimer) clearInterval(traversalTimer);
+  let idx = 0;
+  traversalTimer = setInterval(() => {
+    if (idx > 0) {
+      document.getElementById(`ts${idx-1}`)?.classList.replace('lit', 'done');
+      highlightVisited.push(traversalOrder[idx-1]);
+    }
+    if (idx < traversalOrder.length) {
+      document.getElementById(`ts${idx}`)?.classList.add('lit');
+      draw();
+      idx++;
+    } else {
+      highlightVisited = [...traversalOrder];
+      draw();
+      clearInterval(traversalTimer);
+    }
+  }, 400);
+}
+
+function hideTraversal() {
+  document.getElementById('traversalPanel').classList.remove('visible');
+  if (traversalTimer) clearInterval(traversalTimer);
+}
+
+// ─── Floyd matrix ─────────────────────────────────────────────────
+function showMatrix(d) {
+  const n = d.n;
+  const m = d.matrix;
+  const names = graphData.nodes;
+
+  let html = '<table class="matrix-table"><thead><tr><th>↓ from \\ to →</th>';
+  for (let j = 0; j < n; j++)
+    html += `<th title="${names[j]}">${names[j].split(' ')[0]}</th>`;
+  html += '</tr></thead><tbody>';
+
+  const allVals = m.flat().filter(v => v >= 0);
+  const minVal = Math.min(...allVals);
+  const maxVal = Math.max(...allVals);
+
+  for (let i = 0; i < n; i++) {
+    html += `<tr><th>${names[i].split(' ')[0]}</th>`;
+    for (let j = 0; j < n; j++) {
+      const v = m[i][j];
+      let cls = '';
+      if (i === j) cls = 'diag';
+      else if (v === -1) cls = 'inf';
+      else if (v <= minVal + (maxVal - minVal) * 0.25) cls = 'low';
+      html += `<td class="${cls}">${v === -1 ? '∞' : v === 0 ? '0' : v}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+
+  document.getElementById('matrixContent').innerHTML = html;
+  document.getElementById('matrixOverlay').classList.add('visible');
+}
+
+function hideMatrix() {
+  document.getElementById('matrixOverlay').classList.remove('visible');
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────
+function setLoading(on) {
+  document.getElementById('loadBar').classList.toggle('on', on);
+  document.getElementById('statusDot').style.background = on ? '#ca8a04' : '#16a34a';
+  document.getElementById('statusDot').style.boxShadow = on
+    ? '0 0 0 3px rgba(202,138,4,0.2)'
+    : '0 0 0 3px rgba(22,163,74,0.2)';
+}
+
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+async function init() {
+  graphData = await fetch('/api/graph').then(r => r.json());
+  populateSelects();
+  resizeCanvas();
+}
+
+window.addEventListener('resize', resizeCanvas);
+init();
+</script>
+</body>
+</html>
